@@ -1,7 +1,5 @@
 # GEOGENEALOGIE
 
-**[➡️ Ouvrir le mini-site ArtsGIS](https://artsgis.github.io/GEOGENEALOGIE/)**
-
 Démonstrateur d'arbre de filiation **ARTSGIS · geogenealogie**.
 
 Cette page affiche un diagramme de filiation à cases, relié à une carte ArcGIS Online. **Les données restent privées sur AGOL** : ce dépôt ne contient que le code de la page, aucune donnée nominative.
