@@ -13,9 +13,36 @@
     <div class="actions">
       <p id="statut" role="status"></p>
       <button type="button" id="btn-tout" disabled>Tout afficher</button>
+      <button type="button" id="btn-deconnexion" hidden>Déconnexion</button>
     </div>
   </header>
   <div id="banniere-demo" hidden>Mode démo — données fictives, aucun individu réel</div>
+  <div id="ecran-auth" class="ecran-acces" hidden>
+    <form id="form-auth" class="carte-acces">
+      <h1>Espace familial privé</h1>
+      <p>Connectez-vous avec votre email et votre mot de passe.</p>
+      <label>Email <input id="auth-email" name="email" type="email" autocomplete="username" required /></label>
+      <label>Mot de passe <input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="6" /></label>
+      <div class="acces-actions">
+        <button type="submit">Se connecter</button>
+        <button type="button" id="btn-inscription">Créer un compte</button>
+      </div>
+      <p id="auth-message" class="auth-message" role="status"></p>
+    </form>
+  </div>
+  <div id="ecran-code" class="ecran-acces" hidden>
+    <form id="form-code" class="carte-acces">
+      <h1>Code familial</h1>
+      <p>Ce code est demandé une fois, après la connexion.</p>
+      <label>Code familial <input id="code-familial" name="code" type="password" autocomplete="off" required /></label>
+      <label>Nom affiché <input id="code-nom" name="display_name" type="text" maxlength="60" required /></label>
+      <label>Lien de parenté <input id="code-lien" name="relationship" type="text" maxlength="80" /></label>
+      <div class="acces-actions">
+        <button type="submit">Entrer</button>
+      </div>
+      <p id="code-message" class="auth-message" role="status"></p>
+    </form>
+  </div>
   <main>
     <section id="panneau-arbre" aria-label="Arbre de filiation">
       <div id="arbre"></div>
@@ -29,8 +56,13 @@
       </ul>
       <p id="carte-note" hidden></p>
     </section>
+    <aside id="panneau-commentaires" hidden aria-label="Commentaires">
+      <h2 id="commentaires-titre">Commentaires</h2>
+      <div id="commentaires-corps"></div>
+    </aside>
   </main>
   <script src="https://js.arcgis.com/4.32/"></script>
   <script src="geogenealogie_arbre.js"></script>
+  <script src="geogenealogie_famille.js"></script>
 </body>
 </html>

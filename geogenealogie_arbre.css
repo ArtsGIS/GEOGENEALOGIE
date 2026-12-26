@@ -235,3 +235,122 @@ main {
 .leg-filiation { border-top-style: solid; }
 .leg-conjoint { border-top-style: dotted; border-top-color: #7A2A8C; border-top-width: 3px; }
 .leg-vie { border-top-style: dashed; }
+
+#btn-deconnexion {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#btn-deconnexion[hidden],
+.ecran-acces[hidden],
+#panneau-commentaires[hidden] { display: none; }
+
+.ecran-acces {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 246, 248, 0.96);
+  padding: 1rem;
+}
+.carte-acces {
+  width: min(26rem, 100%);
+  background: #fff;
+  border: 1px solid var(--ligne);
+  border-radius: 8px;
+  padding: 1.2rem 1.3rem 1.1rem;
+  box-shadow: 0 8px 28px rgba(10, 47, 92, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.carte-acces h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--navy);
+}
+.carte-acces p { margin: 0; color: var(--muet); font-size: 0.9rem; }
+.carte-acces label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.carte-acces input {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ligne);
+  border-radius: 4px;
+}
+.acces-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.acces-actions button,
+.commentaire-actions button,
+.lien-evt {
+  appearance: none;
+  border: 0;
+  background: var(--bleu);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#btn-inscription, .commentaire-actions button[type="button"] {
+  background: #fff;
+  color: var(--navy);
+  border: 1px solid var(--ligne);
+}
+.auth-message { min-height: 1.2em; }
+.auth-message.erreur { color: #9b2c2c; }
+
+body.avant-acces main { visibility: hidden; }
+
+#panneau-commentaires {
+  flex: 0 0 20rem;
+  border-left: 1px solid var(--ligne);
+  background: #fff;
+  overflow: auto;
+  padding: 0.75rem 0.8rem 1rem;
+}
+#commentaires-titre {
+  margin: 0 0 0.6rem;
+  font-size: 0.98rem;
+  color: var(--navy);
+}
+.commentaires-vide { color: var(--muet); font-size: 0.86rem; line-height: 1.4; }
+.commentaires-evenements { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.6rem; }
+.lien-evt { background: var(--navy); }
+.commentaire {
+  border-top: 1px solid var(--ligne);
+  padding: 0.45rem 0;
+}
+.commentaire-meta { margin: 0; font-size: 0.75rem; color: var(--muet); }
+.commentaire-corps { margin: 0.2rem 0; white-space: pre-wrap; font-size: 0.9rem; }
+.commentaire-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.commentaire-form { margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.commentaire-form textarea {
+  font: inherit;
+  width: 100%;
+  border: 1px solid var(--ligne);
+  border-radius: 4px;
+  padding: 0.4rem;
+  resize: vertical;
+}
+.commentaires-reponses { border-left: 2px solid var(--ligne); margin-left: 0.3rem; }
+
+@media (max-width: 860px) {
+  #panneau-commentaires { flex: 0 0 auto; max-height: 40vh; border-left: 0; border-top: 1px solid var(--ligne); }
+}

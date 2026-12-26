@@ -622,6 +622,9 @@ function selectionner(id) {
   elBtnTout.disabled = false;
   appliquerSurbrillance();
   appliquerFiltreCarte(selectionIds);
+  if (typeof window.geogenealogieApresSelection === "function") {
+    window.geogenealogieApresSelection(id);
+  }
 }
 
 function toutAfficher() {
@@ -631,6 +634,9 @@ function toutAfficher() {
   elBtnTout.disabled = true;
   appliquerSurbrillance();
   appliquerFiltreCarte(null);
+  if (typeof window.geogenealogieApresTout === "function") {
+    window.geogenealogieApresTout();
+  }
 }
 
 elBtnTout.addEventListener("click", toutAfficher);
@@ -789,6 +795,10 @@ async function principal() {
   try {
     if (MODE_DEMO) {
       await demarrerDemo();
+      return;
+    }
+    if (typeof window.geogenealogieDemarrerFamille === "function") {
+      await window.geogenealogieDemarrerFamille();
       return;
     }
     await demarrerReel();
