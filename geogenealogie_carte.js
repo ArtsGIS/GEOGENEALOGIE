@@ -5,15 +5,6 @@
   "use strict";
 
   const FONDS = {
-    clair: {
-      label: "Fond clair",
-      url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-      options: {
-        subdomains: "abcd",
-        maxZoom: 20,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-      }
-    },
     osm: {
       label: "OpenStreetMap",
       url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -89,13 +80,13 @@
       conjoint: L.layerGroup().addTo(carte),
       vie: L.layerGroup().addTo(carte)
     };
-    choisirFond("clair");
+    choisirFond("plan");
     brancherControles();
     return carte;
   }
 
   function choisirFond(cle) {
-    const def = FONDS[cle] || FONDS.clair;
+    const def = FONDS[cle] || FONDS.plan;
     if (fondActif) carte.removeLayer(fondActif);
     fondActif = L.tileLayer(def.url, def.options).addTo(carte);
     fondActif.bringToBack();
@@ -257,9 +248,16 @@
     zoomer(ids);
   }
 
+  function invaliderTaille() {
+    if (!carte) return;
+    carte.invalidateSize();
+    setTimeout(() => carte && carte.invalidateSize(), 80);
+  }
+
   window.geogenealogieCarte = {
     assurerCarte,
     definirDonnees,
-    filtrer
+    filtrer,
+    invaliderTaille
   };
 })();

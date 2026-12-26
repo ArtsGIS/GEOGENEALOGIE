@@ -32,6 +32,9 @@
 
   function montrer(el, visible) {
     if (el) el.hidden = !visible;
+    if (el && el.id === "panneau-commentaires" && window.geogenealogieCarte && window.geogenealogieCarte.invaliderTaille) {
+      window.geogenealogieCarte.invaliderTaille();
+    }
   }
 
   function message(el, texte, erreur) {

@@ -400,3 +400,35 @@ body.avant-acces main { visibility: hidden; }
   border-bottom: 0.68rem solid var(--bleu);
   box-shadow: none;
 }
+
+#panneau-carte {
+  overflow: hidden;
+  min-width: 0;
+}
+#panneau-commentaires {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 18rem;
+  min-width: 0;
+}
+#legende-lignes {
+  z-index: 500;
+  max-width: calc(100% - 1.2rem);
+}
+@media (max-width: 1100px) {
+  #panneau-arbre { flex-basis: 40%; }
+  #panneau-commentaires { flex-basis: 15rem; }
+}
+@media (max-width: 860px) {
+  #panneau-commentaires {
+    flex: 0 0 auto;
+    width: 100%;
+    max-height: 36vh;
+  }
+  #legende-lignes {
+    right: auto;
+    left: 0.45rem;
+    top: 5.4rem;
+    max-width: calc(100% - 1.2rem);
+  }
+}

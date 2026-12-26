@@ -13,6 +13,6 @@ Règle : code public, données privées. Rien n'est partagé côté données san
 
 Un clic sur une case met en évidence la personne, ses parents, son ou ses conjoints et ses enfants, et filtre la carte sur leurs points et liaisons. En mode familial, les données viennent de la base privée après connexion et code familial.
 
-La carte utilise des fonds libres : fond clair par défaut, OpenStreetMap, Plan IGN et orthophoto IGN. Les couches événements, filiation, conjoint et parcours de vie peuvent être masquées.
+La carte utilise des fonds libres : Plan IGN v2 par défaut, OpenStreetMap et orthophoto IGN. Les couches événements, filiation, conjoint et parcours de vie peuvent être masquées.
 
 Symboles : naissance en rond, décès en losange, résidence en carré, mariage en triangle. Légende des liaisons : filiation en trait plein, conjoint en pointillés, parcours de vie en tireté.
