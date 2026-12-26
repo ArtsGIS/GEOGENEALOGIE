@@ -1,13 +1,6 @@
 /* Démonstrateur ARTSGIS · geogenealogie — arbre de filiation relié à la carte.
-   Aucune donnée nominative n'est embarquée. L'arbre est construit après
-   connexion au portail, en interrogeant le service privé. */
-
-const GEOGENEALOGIE_APP_ID = "udINS8SIv8TZ6OSV";
-
-const PORTAIL_URL = "https://artsgis.maps.arcgis.com";
-const SERVICE_URL =
-  "https://services8.arcgis.com/oi4y3kiOYSwRlxqD/arcgis/rest/services/geogenealogie_lieux/FeatureServer";
-const WEBMAP_ID = "93a058400dea4a37926cfb6f0d80bf00";
+   Aucune donnée nominative n'est embarquée. Hors démo, l'arbre et la carte
+   sont chargés depuis l'espace familial privé après connexion. */
 
 /* Couleur des cases : champ attributaire `couleur` (aucune clé nominative en dur). */
 
@@ -31,10 +24,6 @@ let liens = [];
 let evenementsMariage = [];
 let selectionIds = null;
 let selectionCible = null;
-let couchesCarte = [];
-let exprsOrigine = new Map();
-let vueCarte = null;
-let etendueInitiale = null;
 
 function couleurPersonne(p) {
   const c = p && p.couleur;
@@ -541,80 +530,17 @@ function appliquerSurbrillance() {
   });
 }
 
-/* ---------- Carte et filtres ---------- */
-
-function couchesCibles(layer) {
-  if (!layer || layer.type !== "feature") return null;
-  const url = String(layer.url || "");
-  const champs = (layer.fields || []).map((f) => f.name);
-  if (champs.includes("id_personne_1") && champs.includes("id_personne_2")) {
-    return "conjoint";
-  }
-  if (/\/FeatureServer\/2$/i.test(url) || (champs.includes("id_parent") && champs.includes("id_enfant"))) {
-    return "filiation";
-  }
-  if (/\/FeatureServer\/[01]$/i.test(url) || champs.includes("id_personne")) {
-    return "personne";
-  }
-  return null;
-}
-
-function expressionFiltre(ids, type) {
-  if (!ids || !ids.length) return null;
-  const liste = citerIds(ids);
-  if (type === "filiation") {
-    return `id_parent IN (${liste}) AND id_enfant IN (${liste})`;
-  }
-  if (type === "conjoint") {
-    return `id_personne_1 IN (${liste}) AND id_personne_2 IN (${liste})`;
-  }
-  return `id_personne IN (${liste})`;
-}
-
-function combinerExpr(base, extra) {
-  if (!extra) return base || null;
-  if (!base) return extra;
-  return `(${base}) AND (${extra})`;
-}
+/* ---------- Carte ---------- */
 
 async function appliquerFiltreCarte(ids) {
-  if (!couchesCarte.length) return;
-  for (const layer of couchesCarte) {
-    const type = couchesCibles(layer);
-    if (!type) continue;
-    const base = exprsOrigine.has(layer) ? exprsOrigine.get(layer) : layer.definitionExpression || "";
-    layer.definitionExpression = combinerExpr(base, expressionFiltre(ids, type));
-  }
-  if (!vueCarte) return;
-  if (!ids || !ids.length) {
-    if (etendueInitiale) await vueCarte.goTo(etendueInitiale).catch(() => {});
-    return;
-  }
-  const points = couchesCarte.filter((l) => couchesCibles(l) === "personne");
-  let etendue = null;
-  for (const layer of points) {
-    try {
-      const res = await layer.queryExtent({ where: layer.definitionExpression || "1=1" });
-      if (res && res.count && res.extent) {
-        etendue = etendue ? etendue.union(res.extent) : res.extent.clone();
-      }
-    } catch (err) {
-      /* requête d'emprise impossible : on conserve la vue courante */
-    }
-  }
-  if (etendue) {
-    if (etendue.width === 0 && etendue.height === 0) {
-      await vueCarte.goTo({ target: etendue, scale: Math.min(vueCarte.scale || 50000, 50000) }).catch(() => {});
-    } else {
-      await vueCarte.goTo(etendue.expand(1.4)).catch(() => {});
-    }
-  }
+  if (window.geogenealogieCarte) window.geogenealogieCarte.filtrer(ids);
 }
 
 function selectionner(id) {
   const index = indexFiliation(liens);
   const conjoints = indexConjoints(liens, evenementsMariage);
   selectionCible = String(id);
+  window.geogenealogieSelectionCible = selectionCible;
   selectionIds = entourage(id, index, conjoints);
   const cible = personnes.find((p) => String(p.id_personne) === String(id));
   const nom = cible ? libellePersonne(cible) : "";
@@ -630,6 +556,7 @@ function selectionner(id) {
 function toutAfficher() {
   selectionIds = null;
   selectionCible = null;
+  window.geogenealogieSelectionCible = null;
   setStatut(personnes.length ? personnes.length + " personnes" : "");
   elBtnTout.disabled = true;
   appliquerSurbrillance();
@@ -644,131 +571,41 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") toutAfficher();
 });
 
-/* ---------- Chargement AGOL ---------- */
 
-function chargerModules(noms) {
-  return new Promise((resolve, reject) => {
-    if (typeof require === "undefined") {
-      reject(new Error("ArcGIS Maps SDK indisponible"));
-      return;
-    }
-    require(noms, (...mods) => resolve(mods), reject);
+function donneesDemoCarte() {
+  const couleurs = {};
+  for (const p of personnes) couleurs[String(p.id_personne)] = p.couleur;
+  const ev = (id_evt, id_personne, type_evt, latitude, longitude) => ({
+    id_evt, id_personne, type_evt, latitude, longitude, couleur: couleurs[String(id_personne)]
   });
-}
-
-async function assurerConnexion(IdentityManager, OAuthInfo) {
-  const serveur = PORTAIL_URL + "/sharing";
-  if (GEOGENEALOGIE_APP_ID) {
-    IdentityManager.registerOAuthInfos([
-      new OAuthInfo({
-        appId: GEOGENEALOGIE_APP_ID,
-        portalUrl: PORTAIL_URL,
-        popup: true,
-        expiration: 20160
-      })
-    ]);
-  }
-  try {
-    await IdentityManager.checkSignInStatus(serveur);
-  } catch (e) {
-    await IdentityManager.getCredential(serveur);
-  }
-}
-
-async function interrogerCouche(FeatureLayer, url, champs) {
-  const couche = new FeatureLayer({ url });
-  await couche.load();
-  const entites = [];
-  let depasse = 0;
-  const totalEstime = await couche.queryFeatureCount({ where: "1=1" }).catch(() => 0);
-  while (entites.length < (totalEstime || 1) || depasse === 0) {
-    const res = await couche.queryFeatures({
-      where: "1=1",
-      outFields: champs,
-      returnGeometry: false,
-      start: depasse,
-      num: 1000
-    });
-    const feats = (res.features || []);
-    entites.push(...feats);
-    depasse += feats.length;
-    if (!feats.length || (totalEstime && entites.length >= totalEstime) || feats.length < 1000) break;
-  }
-  return entites;
-}
-
-async function initCarteWeb(WebMap, MapView, Portal) {
-  const portail = new Portal({ url: PORTAIL_URL });
-  const webmap = new WebMap({
-    portalItem: { id: WEBMAP_ID, portal: portail }
-  });
-  const view = new MapView({
-    container: "carte",
-    map: webmap,
-    ui: { components: ["zoom"] }
-  });
-  await webmap.load();
-  await view.when();
-  vueCarte = view;
-  etendueInitiale = view.extent ? view.extent.clone() : null;
-  couchesCarte = [];
-  webmap.allLayers.forEach((layer) => {
-    if (layer.type !== "feature") return;
-    if (!exprsOrigine.has(layer)) {
-      exprsOrigine.set(layer, layer.definitionExpression || "");
-    }
-    couchesCarte.push(layer);
-  });
-  return view;
-}
-
-async function initCarteFond(Map, MapView, esriConfig) {
-  if (esriConfig && esriConfig.assetsPath) {
-    /* rien à changer */
-  }
-  const map = new Map({ basemap: "gray-vector" });
-  const view = new MapView({
-    container: "carte",
-    map,
-    center: [0.3, 49.45],
-    zoom: 9,
-    ui: { components: ["zoom"] }
-  });
-  await view.when().catch(() => {});
-  vueCarte = view;
-  return view;
-}
-
-async function demarrerReel() {
-  setStatut("Connexion au portail…");
-  const [
-    IdentityManager,
-    OAuthInfo,
-    FeatureLayer,
-    WebMap,
-    MapView,
-    Portal
-  ] = await chargerModules([
-    "esri/identity/IdentityManager",
-    "esri/identity/OAuthInfo",
-    "esri/layers/FeatureLayer",
-    "esri/WebMap",
-    "esri/views/MapView",
-    "esri/portal/Portal"
-  ]);
-  await assurerConnexion(IdentityManager, OAuthInfo);
-  setStatut("Chargement des données…");
-  const [pts, fil] = await Promise.all([
-    interrogerCouche(FeatureLayer, SERVICE_URL + "/0", ["*"]),
-    interrogerCouche(FeatureLayer, SERVICE_URL + "/2", ["id_parent", "id_enfant"])
-  ]);
-  personnes = agregerPersonnes(pts);
-  evenementsMariage = extraireMariages(pts);
-  liens = liensDepuisAttributs(personnes, lireLiens(fil));
-  dessinerArbre();
-  setStatut(personnes.length + " personnes");
-  elBtnTout.disabled = true;
-  await initCarteWeb(WebMap, MapView, Portal);
+  return {
+    evenements: [
+      ev(1, "A", "naissance", 49.49, 0.11),
+      ev(2, "A", "residence", 49.51, 0.16),
+      ev(3, "B", "naissance", 49.42, 0.23),
+      ev(4, "C", "naissance", 49.38, 0.05),
+      ev(5, "D", "deces", 49.55, 0.30),
+      ev(6, "E", "naissance", 49.47, 0.34),
+      ev(7, "F", "naissance", 49.33, 0.18),
+      ev(8, "G", "deces", 49.36, -0.02),
+      ev(9, "H", "naissance", 49.50, 0.08),
+      ev(10, "I", "residence", 49.52, 0.12),
+      ev(11, "A", "mariage", 49.495, 0.14),
+      ev(12, "I", "mariage", 49.497, 0.145)
+    ],
+    filiation: [
+      { id_parent: "D", id_enfant: "B", id_evt_parent: 5, id_evt_enfant: 3 },
+      { id_parent: "B", id_enfant: "A", id_evt_parent: 3, id_evt_enfant: 1 },
+      { id_parent: "C", id_enfant: "A", id_evt_parent: 4, id_evt_enfant: 1 },
+      { id_parent: "A", id_enfant: "H", id_evt_parent: 2, id_evt_enfant: 9 }
+    ],
+    conjoint: [
+      { id_personne_1: "A", id_personne_2: "I", id_evt_1: 11, id_evt_2: 12 }
+    ],
+    vie: [
+      { id_personne: "A", id_evt_depart: 1, id_evt_arrivee: 2 }
+    ]
+  };
 }
 
 async function demarrerDemo() {
@@ -780,12 +617,13 @@ async function demarrerDemo() {
   dessinerArbre();
   setStatut("Démo — données fictives · " + personnes.length + " personnes");
   elCarteNote.hidden = false;
-  elCarteNote.textContent = "Carte : fond seul en mode démo (service privé non chargé)";
-  try {
-    const [Map, MapView] = await chargerModules(["esri/Map", "esri/views/MapView"]);
-    await initCarteFond(Map, MapView);
-  } catch (err) {
-    /* le fond SDK est facultatif en démo */
+  elCarteNote.textContent = "Carte de démonstration : fond libre, points fictifs";
+  if (window.geogenealogieCarte) {
+    window.geogenealogieCarte.definirDonnees(donneesDemoCarte(), {
+      onPoint: (pt) => {
+        if (pt && pt.id_personne != null) selectionner(String(pt.id_personne));
+      }
+    });
   }
   selectionner("A");
   document.body.dataset.ready = "1";
@@ -801,13 +639,12 @@ async function principal() {
       await window.geogenealogieDemarrerFamille();
       return;
     }
-    await demarrerReel();
-    document.body.dataset.ready = "1";
+    throw new Error("Espace familial indisponible");
   } catch (err) {
     const msg = document.createElement("p");
     msg.className = "msg";
     msg.textContent =
-      "Impossible de charger l'arbre. Vérifiez la connexion au portail ArtsGIS et que votre compte a accès au service privé. " +
+      "Impossible de charger l'arbre. Vérifiez la connexion à l'espace familial. " +
       (err && err.message ? err.message : "");
     elArbre.replaceChildren(msg);
     setStatut("Connexion requise");

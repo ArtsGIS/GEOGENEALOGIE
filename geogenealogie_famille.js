@@ -181,132 +181,24 @@
     return couleurPersonne(p || { branche_gp: e && e.branche_gp });
   }
 
-  function symbolePoint(type, couleur) {
-    const style = {
-      naissance: "circle",
-      deces: "diamond",
-      residence: "square",
-      mariage: "triangle"
-    }[String(type || "").toLowerCase()] || "circle";
-    return {
-      type: "simple-marker",
-      style,
-      color: couleur,
-      size: 11,
-      outline: { color: "#ffffff", width: 1 }
-    };
-  }
-
   async function dessinerCarteSupabase() {
-    const [Map, MapView, GraphicsLayer, Graphic] = await chargerModules([
-      "esri/Map",
-      "esri/views/MapView",
-      "esri/layers/GraphicsLayer",
-      "esri/Graphic"
-    ]);
-    const map = new Map({ basemap: "gray-vector" });
-    const view = new MapView({
-      container: "carte",
-      map,
-      center: [0.3, 49.45],
-      zoom: 8,
-      ui: { components: ["zoom"] }
-    });
-    const lignes = new GraphicsLayer({ title: "liaisons" });
-    const points = new GraphicsLayer({ title: "evenements" });
-    map.addMany([lignes, points]);
-    couchesGraphiques = { lignes, points, Graphic, view };
-    vueCarte = view;
-
-    const parEvt = new Map();
-    for (const e of donnees.evenements) {
-      if (e.latitude == null || e.longitude == null) continue;
-      parEvt.set(String(e.id_evt), e);
-    }
-
-    const trait = (a, b, couleur, style) => {
-      if (!a || !b) return;
-      lignes.add(new Graphic({
-        geometry: {
-          type: "polyline",
-          paths: [[[Number(a.longitude), Number(a.latitude)], [Number(b.longitude), Number(b.latitude)]]],
-          spatialReference: { wkid: 4326 }
-        },
-        symbol: { type: "simple-line", color: couleur, width: 1.6, style },
-        attributes: {
-          kind: "ligne",
-          id_personne: a.id_personne,
-          id_personne_b: b.id_personne
-        }
-      }));
-    };
-
-    for (const l of donnees.filiation) {
-      const a = parEvt.get(String(l.id_evt_parent));
-      const b = parEvt.get(String(l.id_evt_enfant));
-      const couleur = (b && b.couleur) || (a && a.couleur) || "#1E6FB8";
-      trait(a, b, couleur, "solid");
-    }
-    for (const l of donnees.conjoint) {
-      trait(parEvt.get(String(l.id_evt_1)), parEvt.get(String(l.id_evt_2)), "#7A2A8C", "dot");
-    }
-    for (const l of donnees.vie) {
-      const a = parEvt.get(String(l.id_evt_depart));
-      const b = parEvt.get(String(l.id_evt_arrivee));
-      trait(a, b, (a && a.couleur) || "#1E6FB8", "dash");
-    }
-
-    for (const e of donnees.evenements) {
-      if (e.latitude == null || e.longitude == null) continue;
-      points.add(new Graphic({
-        geometry: {
-          type: "point",
-          longitude: Number(e.longitude),
-          latitude: Number(e.latitude),
-          spatialReference: { wkid: 4326 }
-        },
-        symbol: symbolePoint(e.type_evt, couleurEvt(e)),
-        attributes: {
-          kind: "point",
-          id_evt: e.id_evt,
-          id_personne: e.id_personne,
-          type_evt: e.type_evt
-        }
-      }));
-    }
-
-    await view.when();
-    try {
-      const ext = await points.queryExtent();
-      if (ext && ext.extent) {
-        etendueInitiale = ext.extent.expand(1.3);
-        await view.goTo(etendueInitiale).catch(() => {});
+    if (!window.geogenealogieCarte) return;
+    const evenements = (donnees.evenements || []).map((e) => Object.assign({}, e, { couleur: couleurEvt(e) }));
+    window.geogenealogieCarte.definirDonnees({
+      evenements,
+      filiation: donnees.filiation || [],
+      conjoint: donnees.conjoint || [],
+      vie: donnees.vie || []
+    }, {
+      onPoint: (pt) => {
+        if (pt && pt.id_personne != null) selectionner(String(pt.id_personne));
+        if (pt && pt.id_evt != null) ouvrirCommentairesEvenement(pt.id_evt);
       }
-    } catch (err) {
-      /* emprise facultative */
-    }
-
-    view.on("click", async (ev) => {
-      const hit = await view.hitTest(ev);
-      const g = (hit.results || []).map((r) => r.graphic).find((gr) => gr && gr.attributes && gr.attributes.kind === "point");
-      if (!g) return;
-      const idEvt = g.attributes.id_evt;
-      const idPers = g.attributes.id_personne;
-      if (idPers != null) selectionner(String(idPers));
-      ouvrirCommentairesEvenement(idEvt);
     });
   }
 
   function filtrerCarteSupabase(ids) {
-    if (!couchesGraphiques) return;
-    const garder = ids && ids.length ? new Set(ids.map(String)) : null;
-    const maj = (couche, test) => {
-      couche.graphics.forEach((g) => {
-        g.visible = !garder || test(g.attributes || {});
-      });
-    };
-    maj(couchesGraphiques.points, (a) => garder.has(String(a.id_personne)));
-    maj(couchesGraphiques.lignes, (a) => garder.has(String(a.id_personne)) && (a.id_personne_b == null || garder.has(String(a.id_personne_b))));
+    if (window.geogenealogieCarte) window.geogenealogieCarte.filtrer(ids);
   }
 
   window.geogenealogieApresSelection = function (id) {

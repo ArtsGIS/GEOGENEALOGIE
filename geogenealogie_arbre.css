@@ -354,3 +354,49 @@ body.avant-acces main { visibility: hidden; }
 @media (max-width: 860px) {
   #panneau-commentaires { flex: 0 0 auto; max-height: 40vh; border-left: 0; border-top: 1px solid var(--ligne); }
 }
+
+.geo-symbole { background: transparent; border: 0; }
+#legende-lignes label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.12rem 0;
+  cursor: pointer;
+}
+#choix-fond {
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--navy);
+  max-width: 9.5rem;
+}
+.legende-symboles {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.3rem 0 0;
+  border-top: 1px solid var(--ligne);
+}
+.legende-symboles li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sym {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--bleu);
+  border: 1px solid #fff;
+  box-shadow: 0 0 0 1px var(--ligne);
+}
+.sym-naissance { border-radius: 50%; }
+.sym-deces { transform: rotate(45deg); }
+.sym-residence { border-radius: 1px; }
+.sym-mariage {
+  width: 0;
+  height: 0;
+  background: transparent;
+  border-left: 0.38rem solid transparent;
+  border-right: 0.38rem solid transparent;
+  border-bottom: 0.68rem solid var(--bleu);
+  box-shadow: none;
+}
