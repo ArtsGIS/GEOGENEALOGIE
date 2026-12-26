@@ -562,13 +562,45 @@
     });
   }
 
+  function stockageAuth() {
+    try {
+      const k = "geogenealogie_storage_test";
+      window.localStorage.setItem(k, "1");
+      window.localStorage.removeItem(k);
+      return window.localStorage;
+    } catch (e) {
+      const mem = new Map();
+      return {
+        getItem: (key) => (mem.has(key) ? mem.get(key) : null),
+        setItem: (key, value) => { mem.set(key, String(value)); },
+        removeItem: (key) => { mem.delete(key); }
+      };
+    }
+  }
+
+  function preparerFondCarte() {
+    try {
+      if (window.geogenealogieCarte && typeof window.geogenealogieCarte.assurerCarte === "function") {
+        window.geogenealogieCarte.assurerCarte();
+      }
+    } catch (e) {
+      /* le fond sera retenté au chargement des données */
+    }
+  }
+
   async function demarrerFamille() {
     document.body.classList.add("mode-famille");
     ecranConnexion("Chargement…");
+    preparerFondCarte();
     try {
       const lib = await chargerLib();
       client = lib.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: stockageAuth()
+        }
       });
       brancherFormulaires();
       client.auth.onAuthStateChange((event) => {

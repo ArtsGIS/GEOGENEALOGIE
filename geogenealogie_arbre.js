@@ -652,4 +652,8 @@ async function principal() {
   }
 }
 
-principal();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", principal);
+} else {
+  principal();
+}
