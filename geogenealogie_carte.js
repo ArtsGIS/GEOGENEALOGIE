@@ -40,6 +40,25 @@
   let filtreIds = null;
   let surClicPoint = null;
   let bornesInitiales = null;
+  let etiquettesVisibles = true;
+
+  const LIBELLES_TYPE = { naissance: "Naissance", residence: "Résidence", deces: "Décès", mariage: "Mariage" };
+
+  function echapper(t) {
+    return String(t == null ? "" : t)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function contenuEtiquette(p) {
+    const nom = String(p.etiquette || "").trim();
+    if (!nom) return "";
+    const type = LIBELLES_TYPE[String(p.type_evt || "").toLowerCase()] || "";
+    const annee = p.annee == null || p.annee === "" ? "" : String(p.annee);
+    const detail = [type, annee].filter(Boolean).join(" ");
+    return '<span class="geo-etiquette-nom">' + echapper(nom) + "</span>" +
+      (detail ? ' <span class="geo-etiquette-detail">' + echapper(detail) + "</span>" : "") +
+      (p.propose ? ' <span class="geo-etiquette-propose">proposé</span>' : "");
+  }
 
   function couleurSure(valeur) {
     const c = String(valeur || "").trim();
@@ -77,6 +96,13 @@
     });
   }
 
+  let replaceTimer = null;
+  function replanifierEtiquettes() {
+    if (!etiquettesVisibles || !groupes) return;
+    clearTimeout(replaceTimer);
+    replaceTimer = setTimeout(() => redessiner(), 60);
+  }
+
   function assurerCarte() {
     if (carte) return carte;
     if (typeof L === "undefined") throw new Error("Carte indisponible");
@@ -89,6 +115,7 @@
     };
     choisirFond("plan");
     brancherControles();
+    carte.on("zoomend", replanifierEtiquettes);
     return carte;
   }
 
@@ -113,6 +140,15 @@
         redessiner();
       });
     });
+    document.querySelectorAll("[data-etiquettes]").forEach((input) => {
+      if (input.dataset.branche) return;
+      input.dataset.branche = "1";
+      etiquettesVisibles = input.checked;
+      input.addEventListener("change", () => {
+        etiquettesVisibles = input.checked;
+        redessiner();
+      });
+    });
     document.querySelectorAll("[data-couche]").forEach((input) => {
       if (input.dataset.branche) return;
       input.dataset.branche = "1";
@@ -128,6 +164,54 @@
   function visibleSelonFiltre(idsPersonnes) {
     if (!filtreIds) return true;
     return idsPersonnes.every((id) => id == null || id === "" || filtreIds.has(String(id)));
+  }
+
+  const DIRECTIONS = ["right", "left", "top", "bottom"];
+
+  function boiteEtiquette(pt, dir, w, h, rayon) {
+    const g = rayon + 3;
+    if (dir === "right") return [pt.x + g, pt.y - h / 2, pt.x + g + w, pt.y + h / 2];
+    if (dir === "left") return [pt.x - g - w, pt.y - h / 2, pt.x - g, pt.y + h / 2];
+    if (dir === "top") return [pt.x - w / 2, pt.y - g - h, pt.x + w / 2, pt.y - g];
+    return [pt.x - w / 2, pt.y + g, pt.x + w / 2, pt.y + g + h];
+  }
+
+  function chevauche(a, b) {
+    return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  }
+
+  /* Place chaque étiquette du côté où elle recouvre le moins d'autres étiquettes et de points. */
+  function placerEtiquettes(liste) {
+    const pts = liste.map((x) => carte.latLngToLayerPoint(x.marker.getLatLng()));
+    const obstacles = pts.map((pt, i) => {
+      const r = liste[i].rayon;
+      return [pt.x - r, pt.y - r, pt.x + r, pt.y + r];
+    });
+    const placees = [];
+    liste.forEach((x, i) => {
+      const el = x.marker.getTooltip() && x.marker.getTooltip().getElement();
+      const w = el ? el.offsetWidth : 90;
+      const h = el ? el.offsetHeight : 16;
+      let meilleur = "right";
+      let meilleurScore = Infinity;
+      for (const dir of DIRECTIONS) {
+        const b = boiteEtiquette(pts[i], dir, w, h, x.rayon);
+        let score = 0;
+        placees.forEach((q) => { if (chevauche(b, q)) score += 3; });
+        obstacles.forEach((q, j) => { if (j !== i && chevauche(b, q)) score += 2; });
+        if (score < meilleurScore) { meilleurScore = score; meilleur = dir; }
+        if (score === 0) break;
+      }
+      placees.push(boiteEtiquette(pts[i], meilleur, w, h, x.rayon));
+      if (meilleur !== "right") {
+        const g = x.rayon + 3;
+        const off = meilleur === "left" ? [-g, 0] : meilleur === "top" ? [0, -g] : [0, g];
+        const tt = x.marker.getTooltip();
+        tt.options.direction = meilleur;
+        tt.options.offset = L.point(off[0], off[1]);
+        tt.update();
+      }
+    });
   }
 
   function redessiner() {
@@ -152,6 +236,7 @@
       trait.addTo(cible);
     }
 
+    const etiquettes = [];
     for (const p of points) {
       if (!visibleSelonFiltre([p.id_personne])) continue;
       const type = String(p.type_evt || "").toLowerCase();
@@ -166,7 +251,23 @@
         if (typeof surClicPoint === "function") surClicPoint(p);
       });
       marker.addTo(groupes.evenements);
+      if (etiquettesVisibles) {
+        const html = contenuEtiquette(p);
+        if (html) {
+          const grand = !!p.medaillon_url;
+          marker.bindTooltip(html, {
+            permanent: true,
+            direction: "right",
+            offset: [grand ? 20 : 14, 0],
+            className: "geo-etiquette" + (p.propose ? " geo-etiquette-attente" : ""),
+            interactive: false,
+            opacity: 1
+          });
+          etiquettes.push({ marker, rayon: grand ? 17 : 11 });
+        }
+      }
     }
+    if (etiquettes.length) placerEtiquettes(etiquettes);
   }
 
   function bornesDe(liste) {
@@ -201,6 +302,8 @@
         lon: Number(e.longitude),
         couleur: e.couleur,
         titre: e.titre || "",
+        etiquette: e.etiquette || e.libelle || [e.prenoms, e.nom].filter(Boolean).join(" ") || "",
+        annee: e.annee,
         medaillon_url: e.medaillon_url || "",
         propose: !!e.propose,
         loc_type: e.loc_type || ""
@@ -278,6 +381,7 @@
     assurerCarte,
     definirDonnees,
     filtrer,
+    etiquettes: () => etiquettesVisibles,
     invaliderTaille
   };
 })();

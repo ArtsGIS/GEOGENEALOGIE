@@ -575,9 +575,17 @@ document.addEventListener("keydown", (ev) => {
 
 function donneesDemoCarte() {
   const couleurs = {};
-  for (const p of personnes) couleurs[String(p.id_personne)] = p.couleur;
+  const noms = {};
+  const annees = {};
+  for (const p of personnes) {
+    couleurs[String(p.id_personne)] = p.couleur;
+    noms[String(p.id_personne)] = libellePersonne(p);
+    annees[String(p.id_personne)] = p.annee;
+  }
   const ev = (id_evt, id_personne, type_evt, latitude, longitude) => ({
-    id_evt, id_personne, type_evt, latitude, longitude, couleur: couleurs[String(id_personne)]
+    id_evt, id_personne, type_evt, latitude, longitude, couleur: couleurs[String(id_personne)],
+    etiquette: noms[String(id_personne)] || "",
+    annee: type_evt === "naissance" ? annees[String(id_personne)] : ""
   });
   return {
     evenements: [

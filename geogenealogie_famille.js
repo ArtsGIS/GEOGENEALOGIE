@@ -189,7 +189,10 @@
 
   async function dessinerCarteSupabase() {
     if (!window.geogenealogieCarte) return;
-    let evenements = (donnees.evenements || []).map((e) => Object.assign({}, e, { couleur: couleurEvt(e) }));
+    let evenements = (donnees.evenements || []).map((e) => Object.assign({}, e, {
+      couleur: couleurEvt(e),
+      etiquette: e.id_personne == null ? "" : nomPersonne(e.id_personne)
+    }));
     let filiation = donnees.filiation || [];
     if (typeof window.geogenealogieDecorCarte === "function") {
       const deco = window.geogenealogieDecorCarte(evenements, filiation) || {};
@@ -208,6 +211,15 @@
       }
     });
   }
+
+  /* Redessine la carte après chargement ou décision sur les propositions (V2), en gardant le filtre courant. */
+  window.geogenealogieRedessinerCarte = async function () {
+    if (!donnees) return;
+    await dessinerCarteSupabase();
+    if (typeof selectionIds !== "undefined" && selectionIds && window.geogenealogieCarte) {
+      window.geogenealogieCarte.filtrer(selectionIds);
+    }
+  };
 
   function filtrerCarteSupabase(ids) {
     if (window.geogenealogieCarte) window.geogenealogieCarte.filtrer(ids);
