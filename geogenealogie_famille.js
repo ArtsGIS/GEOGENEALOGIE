@@ -176,6 +176,9 @@
     document.body.dataset.ready = "1";
     montrer(elCommentaires, true);
     afficherAccueilCommentaires();
+    if (typeof window.geogenealogieApresDonnees === "function") {
+      await window.geogenealogieApresDonnees({ client, membre, donnees, personnes, sessionUid });
+    }
   }
 
   function couleurEvt(e) {
@@ -186,10 +189,16 @@
 
   async function dessinerCarteSupabase() {
     if (!window.geogenealogieCarte) return;
-    const evenements = (donnees.evenements || []).map((e) => Object.assign({}, e, { couleur: couleurEvt(e) }));
+    let evenements = (donnees.evenements || []).map((e) => Object.assign({}, e, { couleur: couleurEvt(e) }));
+    let filiation = donnees.filiation || [];
+    if (typeof window.geogenealogieDecorCarte === "function") {
+      const deco = window.geogenealogieDecorCarte(evenements, filiation) || {};
+      if (deco.evenements) evenements = deco.evenements;
+      if (deco.filiation) filiation = deco.filiation;
+    }
     window.geogenealogieCarte.definirDonnees({
       evenements,
-      filiation: donnees.filiation || [],
+      filiation,
       conjoint: donnees.conjoint || [],
       vie: donnees.vie || []
     }, {
@@ -592,6 +601,31 @@
   }
 
   async function demarrerFamille() {
+    if (window.geogenealogieV2 && window.geogenealogieV2.estMock()) {
+      await window.geogenealogieV2.demarrerMock({
+        setDonnees: (pack) => {
+          donnees = pack.donnees;
+          personnes = pack.personnes;
+          membre = pack.membre;
+          sessionUid = pack.sessionUid;
+          evenementsMariage = extraireMariages(donnees.evenements);
+          liens = liensDepuisAttributs(personnes, lireLiens(donnees.filiation));
+          dessinerArbre();
+          client = pack.client;
+        },
+        apres: async () => {
+          await dessinerCarteSupabase();
+          appChargee = true;
+          document.body.dataset.ready = "1";
+          montrer(elCommentaires, true);
+          afficherAccueilCommentaires();
+          if (typeof window.geogenealogieApresDonnees === "function") {
+            await window.geogenealogieApresDonnees({ client, membre, donnees, personnes, sessionUid });
+          }
+        }
+      });
+      return;
+    }
     document.body.classList.add("mode-famille");
     ecranConnexion("Chargement…");
     preparerFondCarte();

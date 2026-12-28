@@ -34,6 +34,7 @@
   let carte = null;
   let fondActif = null;
   let groupes = null;
+  let typesVisibles = { naissance: true, residence: true, deces: true, mariage: true };
   let points = [];
   let lignes = [];
   let filtreIds = null;
@@ -54,12 +55,18 @@
     return '<circle cx="11" cy="11" r="8.5" />';
   }
 
-  function icone(type, couleur, actif) {
-    const stroke = actif ? "#E0662A" : "#ffffff";
+  function iconePhoto(url, actif, propose) {
+    const border = propose ? "2px dashed #E0662A" : (actif ? "2px solid #E0662A" : "2px solid #ffffff");
+    const html = '<img alt="" src="' + String(url).replace(/"/g, "") + '" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:' + border + ';background:#fff" />';
+    return L.divIcon({ className: "geo-symbole", html, iconSize: [34, 34], iconAnchor: [17, 17] });
+  }
+
+  function icone(type, couleur, actif, propose) {
+    const stroke = (actif || propose) ? "#E0662A" : "#ffffff";
     const sw = actif ? 2.4 : 1.2;
     const svg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">' +
-      '<g fill="' + couleurSure(couleur) + '" stroke="' + stroke + '" stroke-width="' + sw + '">' +
+      '<g fill="' + couleurSure(couleur) + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + (propose ? ' stroke-dasharray="3 2"' : "") + ">" +
       forme(type) +
       "</g></svg>";
     return L.divIcon({
@@ -98,6 +105,14 @@
       sel.dataset.branche = "1";
       sel.addEventListener("change", () => choisirFond(sel.value));
     }
+    document.querySelectorAll("[data-type]").forEach((input) => {
+      if (input.dataset.branche) return;
+      input.dataset.branche = "1";
+      input.addEventListener("change", () => {
+        typesVisibles[input.dataset.type] = input.checked;
+        redessiner();
+      });
+    });
     document.querySelectorAll("[data-couche]").forEach((input) => {
       if (input.dataset.branche) return;
       input.dataset.branche = "1";
@@ -130,7 +145,7 @@
           color: couleurSure(l.couleur),
           weight: 2,
           opacity: 0.85,
-          dashArray: l.style === "dot" ? "1 6" : l.style === "dash" ? "7 6" : null
+          dashArray: l.propose ? "4 4" : (l.style === "dot" ? "1 6" : l.style === "dash" ? "7 6" : null)
         }
       );
       const cible = l.kind === "vie" ? groupes.vie : l.kind === "conjoint" ? groupes.conjoint : groupes.filiation;
@@ -139,9 +154,11 @@
 
     for (const p of points) {
       if (!visibleSelonFiltre([p.id_personne])) continue;
+      const type = String(p.type_evt || "").toLowerCase();
+      if (typesVisibles[type] === false) continue;
       const actif = filtreIds && String(p.id_personne) === String(window.geogenealogieSelectionCible || "");
       const marker = L.marker([p.lat, p.lon], {
-        icon: icone(p.type_evt, p.couleur, !!actif),
+        icon: p.medaillon_url ? iconePhoto(p.medaillon_url, !!actif, !!p.propose) : icone(p.type_evt, p.couleur, !!actif, !!p.propose),
         keyboard: true,
         title: p.titre || ""
       });
@@ -183,7 +200,10 @@
         lat: Number(e.latitude),
         lon: Number(e.longitude),
         couleur: e.couleur,
-        titre: e.titre || ""
+        titre: e.titre || "",
+        medaillon_url: e.medaillon_url || "",
+        propose: !!e.propose,
+        loc_type: e.loc_type || ""
       }));
     const parEvt = new Map();
     for (const e of payload.evenements || []) {

@@ -512,6 +512,7 @@ function dessinerArbre() {
 
   elArbre.replaceChildren(svg);
   appliquerSurbrillance();
+  if (typeof window.geogenealogieApresArbre === "function") window.geogenealogieApresArbre();
 }
 
 function appliquerSurbrillance() {

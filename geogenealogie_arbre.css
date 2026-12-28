@@ -432,3 +432,38 @@ body.avant-acces main { visibility: hidden; }
     max-width: calc(100% - 1.2rem);
   }
 }
+
+.case.propose rect { stroke-dasharray: 4 3; stroke: #E0662A; }
+.proposition-pointille {
+  margin: 0.4rem 0.8rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px dashed #E0662A;
+  color: #0A2F5C;
+  font-size: 0.82rem;
+}
+.fiche-medaillon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 0.3rem 0.4rem 0;
+}
+#v2-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.5rem; }
+#v2-actions button, #v2-admin button {
+  font: inherit;
+  font-size: 0.78rem;
+  border: 1px solid #d5dbe3;
+  background: #fff;
+  color: #0A2F5C;
+  border-radius: 4px;
+  padding: 0.25rem 0.45rem;
+  cursor: pointer;
+}
+.v2-form { display: flex; flex-direction: column; gap: 0.3rem; width: 100%; margin-top: 0.4rem; }
+.v2-champ { display: flex; flex-direction: column; font-size: 0.78rem; gap: 0.15rem; }
+.v2-erreur { color: #9b2c2c; font-size: 0.78rem; }
+.case-proposee rect { stroke-dasharray: 4 3; }
+#arbre .case-proposee rect { fill: #fff7f2; stroke: #E0662A; stroke-width: 2; stroke-dasharray: 5 3; }
+#arbre .case-proposee text { fill: #0A2F5C; opacity: 1; }
+#arbre .case-proposee { opacity: 1; }
+#arbre .case-proposee .annee { font-size: 9px; }
